@@ -288,6 +288,7 @@ function Cart({ products, lines, change, loading }: {
 }
 
 export function App() {
+  const compact = useSyncExternalStore(subscribeToLayout, isCompactLayout)
   const replayIntro = import.meta.env.DEV && new URLSearchParams(window.location.search).get('intro') === '1'
   const [showIntro, setShowIntro] = useState(() => replayIntro || needsEmployeeIntro())
   const [entered, setEntered] = useState(false)
@@ -305,8 +306,8 @@ export function App() {
   return <>
     <AnimatePresence initial={false} mode="wait">
       {showIntro
-        ? <EmployeePortal key="portal" onEnter={enterArchive} />
-        : <Archive key="archive" focusOnEntry={entered} />}
+        ? <EmployeePortal key="portal" compact={compact} onEnter={enterArchive} />
+        : <Archive key="archive" compact={compact} focusOnEntry={entered} />}
     </AnimatePresence>
     <div className="screen-raster" aria-hidden="true" />
   </>
@@ -384,13 +385,12 @@ function SystemReadout() {
   </>
 }
 
-function Archive({ focusOnEntry }: { focusOnEntry: boolean }) {
+function Archive({ compact, focusOnEntry }: { compact: boolean; focusOnEntry: boolean }) {
   const archive = useRef<HTMLElement>(null)
   useEffect(() => {
     if (focusOnEntry) archive.current?.focus()
   }, [focusOnEntry])
 
-  const compact = useSyncExternalStore(subscribeToLayout, isCompactLayout)
   const [filter, setFilter] = useState<Filter>('All gear')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string>()
@@ -418,11 +418,6 @@ function Archive({ focusOnEntry }: { focusOnEntry: boolean }) {
     const target = event.target
     if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, [contenteditable], summary, .raw-file-dialog')) return
 
-    if (panel === 'record' && compact && event.key === 'ArrowLeft') {
-      event.preventDefault()
-      setPanel(null)
-      return
-    }
     if (panel || (target !== document.body && !target.closest('.archive'))) return
     const isIndependentControl = target.closest('button, a') && !target.closest('.inventory-row')
 
@@ -434,14 +429,6 @@ function Archive({ focusOnEntry }: { focusOnEntry: boolean }) {
     const current = focusedRow >= 0 ? focusedRow : selectedIndex
 
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      if (compact) {
-        if (!isIndependentControl && event.key === 'ArrowRight' && visible[current]) {
-          event.preventDefault()
-          selectEntry(visible[current])
-        }
-        return
-      }
-
       const inRecord = record?.contains(target)
       if (event.key === 'ArrowRight' && !inRecord && visible.length) {
         event.preventDefault()
@@ -470,9 +457,10 @@ function Archive({ focusOnEntry }: { focusOnEntry: boolean }) {
   })
 
   useEffect(() => {
+    if (compact) return
     window.addEventListener('keydown', handleNavigation)
     return () => window.removeEventListener('keydown', handleNavigation)
-  }, [])
+  }, [compact])
 
   function selectEntry(entry: InventoryEntry) {
     setSelectedId(entry.product.id)

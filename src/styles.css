@@ -448,7 +448,7 @@ body:has(.drawer[open], .raw-file-dialog[open]) { overflow: hidden; }
   text-transform: uppercase;
   cursor: pointer;
 }
-@media (hover: hover) and (pointer: fine) {
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
   .raw-file-action { opacity: 0; transition: opacity .15s ease; }
   .record-media:hover .raw-file-action, .record-media:focus-within .raw-file-action { opacity: 1; }
 }
@@ -599,8 +599,14 @@ body:has(.drawer[open], .raw-file-dialog[open]) { overflow: hidden; }
   .record-price { font-size: .86rem; }
   .record-actions .primary-button { padding-inline: 9px; font-size: .68rem; }
 
+  .archive {
+    padding-bottom: calc(var(--archive-dock-bottom) + 3.5rem + var(--cart-clearance));
+  }
   .system-readout {
-    margin-block-start: 24px;
+    position: fixed;
+    inset: auto var(--workspace-gutter) calc(var(--archive-dock-bottom) + var(--cart-clearance)) auto;
+    max-width: min(52ch, calc(100% - 2 * var(--workspace-gutter)));
+    margin: 0;
     opacity: .52;
     filter: blur(.55px);
     font-size: .53rem;

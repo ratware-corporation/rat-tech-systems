@@ -19,7 +19,6 @@ const bootLines = [
 ];
 const employeeId = "RTS-47138";
 const maskedPass = "••••••••";
-const transitionDuration = 0.72;
 const bootStart = 100;
 const checkInterval = 610;
 const checkDuration = 550;
@@ -32,7 +31,8 @@ const employeeTypingAt = loginAt + 400;
 const passwordTypingAt = employeeTypingAt + employeeId.length * keystroke + 280;
 const readyAt = passwordTypingAt + maskedPass.length * keystroke;
 
-export function EmployeePortal({ onEnter }: { onEnter: () => void }) {
+export function EmployeePortal({ compact, onEnter }: { compact: boolean; onEnter: () => void }) {
+  const transitionDuration = compact ? 1.5 : 0.72;
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
   const [elapsed, setElapsed] = useState(0);
