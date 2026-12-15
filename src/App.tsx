@@ -31,7 +31,7 @@ function isCompactLayout() {
 function Brand() {
   return <>
     <span className="brand-mark"><img src="/images/ratware-logo.jpg" alt="" width="768" height="407" /></span>
-    <span className="brand-text">RATWARE<small>SYSTEMS</small></span>
+    <span className="brand-text">RAT TECH<small>SYSTEMS</small></span>
   </>
 }
 
@@ -273,7 +273,7 @@ export function App() {
 const systemUpdates: { message: string; complete?: boolean; status?: 'UPLOADING...' | 'IN PROGRESS'; duration?: number }[] = [
   { message: '[PRIMAVERA INITIATIVE / UPLOADING...]', status: 'UPLOADING...' },
   { message: '[PRIMAVERA INITIATIVE / UPLOAD COMPLETE]', complete: true },
-  { message: '[RAT-TECH SYSTEMS / INTEGRATED NEURO-ANALYTIC DIAGRAM / IN PROGRESS]', status: 'IN PROGRESS' },
+  { message: '[RAT TECH SYSTEMS / INTEGRATED NEURO-ANALYTIC DIAGRAM / IN PROGRESS]', status: 'IN PROGRESS' },
   { message: '[CORTEX VISION / PATTERN MATCH CONFIRMED]', complete: true },
   { message: '[SUBJECT RTS-AZGTUJOQ-34112 / REPORT SEALED]', complete: true, duration: 15_000 },
   { message: '[UNIT 07 / Am I worthy of love?]' },

@@ -13,8 +13,8 @@ export function needsEmployeeIntro() {
 }
 
 const bootLines = [
-  "Ratware firmware verified",
-  "Ratware Corp index mounted",
+  "Rat Tech firmware verified",
+  "Rat Tech Systems index mounted",
   "Employee console online",
 ];
 const employeeId = "RTS-47138";
@@ -102,7 +102,7 @@ export function EmployeePortal({ onEnter }: { onEnter: () => void }) {
       )}
       <div className='employee-console'>
         <p className='archive-department'>
-          Ratware Tech Systems / Internal access
+          Rat Tech Systems / Internal access
         </p>
         <h1 id='employee-title'>
           {time >= loginAt ? "Employee login" : "Terminal boot"}

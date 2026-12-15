@@ -1,4 +1,4 @@
-# Ratware Systems
+# Rat Tech Systems
 
 A storefront prototype for apparel, tabletop gear, and accessories. The products and prices are sample content. The frontend uses React, TypeScript, Vite, Tailwind CSS, TanStack Query, and Motion for React.
 
