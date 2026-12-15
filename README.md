@@ -13,7 +13,7 @@ npm run dev
 
 `npm run build` checks TypeScript and creates a static build in `dist/`. `npm run preview` serves that build locally. No account is needed to browse, choose a product variant, or edit a sample cart. The browser remembers the cart between visits.
 
-To replay the employee login and Ratlord Prime splash, open `/?intro=1` on the local or deployed storefront. Refresh that URL to replay it again without changing your saved intro preference.
+To replay the employee login and Rat Tech Systems splash, open `/?intro=1` on the local or deployed storefront. Refresh that URL to replay it again without changing your saved intro preference.
 
 ## Connect Shopify
 
@@ -29,6 +29,6 @@ The storefront reads catalog pages from Shopify’s Storefront API, with up to 1
 
 ## Storefront assets
 
-The header and favicon use `public/images/rat-tech-systems-logo.svg`. The transition renders a low-resolution, pixelated version of `public/images/ratlord-prime-logo.svg`. Sample products use static skeleton placeholders. Products from a connected Shopify catalog display their featured images when available.
+The header, favicon, and transition use `public/images/rat-tech-systems-logo.svg`. The transition renders it at low resolution for a pixelated effect. Sample products use static skeleton placeholders. Products from a connected Shopify catalog display their featured images when available.
 
 For **View raw file**, create an image-only file reference product metafield named `custom.raw_artwork` with Storefront API read access, then attach the artwork image to each relevant product.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsPresent, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
+import { ScreenSwitch, screenSwitchDuration } from "./ui/ScreenSwitch";
 
 export const employeeIntroKey = "ratware:employee-intro:v1";
 
@@ -32,30 +33,15 @@ const passwordTypingAt = employeeTypingAt + employeeId.length * keystroke + 280;
 const readyAt = passwordTypingAt + maskedPass.length * keystroke;
 
 export function EmployeePortal({ compact, onEnter }: { compact: boolean; onEnter: () => void }) {
-  const transitionDuration = compact ? 1.5 : 0.72;
+  const transitionDuration = screenSwitchDuration(compact);
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
   const [elapsed, setElapsed] = useState(0);
   const [granted, setGranted] = useState(false);
   const submitButton = useRef<HTMLButtonElement>(null);
-  const splashLogo = useRef<HTMLCanvasElement>(null);
   const time = reducedMotion ? readyAt : elapsed;
   const ready = time >= readyAt;
   const cursorOnPassword = time >= passwordTypingAt;
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    const canvas = splashLogo.current;
-    const context = canvas?.getContext("2d");
-    if (!canvas || !context) return;
-
-    const logo = new Image();
-    logo.onload = () => context.drawImage(logo, 0, 0, canvas.width, canvas.height);
-    logo.src = "/images/ratlord-prime-logo.svg";
-    return () => {
-      logo.onload = null;
-    };
-  }, [reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -92,7 +78,6 @@ export function EmployeePortal({ compact, onEnter }: { compact: boolean; onEnter
     <m.main
       className='employee-portal screen-signal'
       aria-labelledby='employee-title'
-      data-switching={!present && !reducedMotion || undefined}
       exit={
         reducedMotion
           ? { opacity: 0, transition: { duration: 0 } }
@@ -106,14 +91,7 @@ export function EmployeePortal({ compact, onEnter }: { compact: boolean; onEnter
             }
       }
     >
-      {!reducedMotion && (
-        <>
-          <div className='portal-splash' aria-hidden='true' style={{ animationDuration: `${transitionDuration}s` }}>
-            <canvas ref={splashLogo} width='72' height='72' />
-          </div>
-          <div className='portal-sweep' aria-hidden='true' />
-        </>
-      )}
+      {!reducedMotion && <ScreenSwitch active={!present} duration={transitionDuration} />}
       <div className='employee-console'>
         <p className='archive-department'>Rat Tech Systems / Internal access</p>
         <h1 id='employee-title'>
