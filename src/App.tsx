@@ -30,7 +30,7 @@ function isCompactLayout() {
 
 function Brand() {
   return <>
-    <span className="brand-mark"><img src="/images/ratware-logo.jpg" alt="" width="768" height="407" /></span>
+    <span className="brand-mark"><img src="/images/rat-tech-systems-logo.svg" alt="" width="1152" height="1152" /></span>
     <span className="brand-text">RAT TECH<small>SYSTEMS</small></span>
   </>
 }
@@ -143,10 +143,49 @@ function Drawer({ title, onClose, children, fullWidth = false }: {
           <button autoFocus className="square-button" onClick={onClose} aria-label="Close panel"><X size={21} /></button>
         </header>
         {children}
-        <div className="screen-raster drawer-raster" aria-hidden="true" />
+        <div className="screen-raster dialog-raster" aria-hidden="true" />
       </div>
     </m.dialog>
   )
+}
+
+function RawArtwork({ product }: { product: Product }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [failedUrl, setFailedUrl] = useState<string>()
+  const artwork = product.artwork
+
+  return <>
+    <button
+      type="button"
+      className="raw-file-action"
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        event.currentTarget.focus()
+        dialog.current?.showModal()
+      }}
+    >
+      View raw file
+    </button>
+    <dialog
+      ref={dialog}
+      className="raw-file-dialog"
+      onCancel={(event) => event.stopPropagation()}
+      aria-label={`Raw artwork for ${product.title}`}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialog.current?.close()
+      }}
+    >
+      <div className="raw-file-view">
+        <button type="button" className="square-button raw-file-close" onClick={() => dialog.current?.close()} aria-label="Close raw file">
+          <X size={21} aria-hidden="true" />
+        </button>
+        {artwork && artwork.url !== failedUrl
+          ? <img src={artwork.url} alt={artwork.alt} loading="lazy" onError={() => setFailedUrl(artwork.url)} />
+          : <p>{artwork ? 'The artwork could not be loaded.' : 'No artwork has been attached to this item.'}</p>}
+        <div className="screen-raster dialog-raster" aria-hidden="true" />
+      </div>
+    </dialog>
+  </>
 }
 
 function ProductDetails({ entry, add }: {
@@ -170,7 +209,10 @@ function ProductDetails({ entry, add }: {
         <p className="record-category">File {number} <span aria-hidden="true">/</span> {product.category}</p>
         <h2><TypewriterText key={product.title} text={product.title} echo /></h2>
       </div>
-      <div className="record-media"><ProductImage product={product} eager /></div>
+      <div className="record-media">
+        <ProductImage product={product} eager />
+        <RawArtwork product={product} />
+      </div>
       <div className="record-data">
         <p className="record-description"><TypewriterText key={product.description} text={product.description} /></p>
         {product.variants.length > 1 && (
@@ -374,7 +416,7 @@ function Archive({ focusOnEntry }: { focusOnEntry: boolean }) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
 
     const target = event.target
-    if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, [contenteditable], summary')) return
+    if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, [contenteditable], summary, .raw-file-dialog')) return
 
     if (panel === 'record' && compact && event.key === 'ArrowLeft') {
       event.preventDefault()
@@ -475,22 +517,20 @@ function Archive({ focusOnEntry }: { focusOnEntry: boolean }) {
         <div className="archive-directory">
           <p className="archive-department">RTS / Distribution terminal</p>
           <h1 className="archive-title">
-            <span className="archive-title-label">Issue</span>
-            <span className="archive-title-word">
-              Archive<span className="type-echo" aria-hidden="true">Archive</span>
-              <span className="archive-title-dots" aria-hidden="true"><span /><span /><span /></span>
-            </span>
+            <span className="archive-title-label">Welcome</span>
+            <span className="sr-only">Employee name redacted</span>
+            <span className="welcome-name" aria-hidden="true" data-glitch="[0x?F//%##]">[0x7F::#%?]</span>
           </h1>
 
           <section className="inventory-pane" ref={indexPane} tabIndex={-1} aria-labelledby="index-heading">
             <div className="index-heading">
-              <h2 id="index-heading">File index</h2>
-              {catalog.isSuccess && <p aria-live="polite">{visible.length} {visible.length === 1 ? 'file' : 'files'}</p>}
+              <h2 id="index-heading">Employee Uniform Orders</h2>
+              {catalog.isSuccess && <p aria-live="polite">{visible.length} {visible.length === 1 ? 'item' : 'items'}</p>}
             </div>
             <div className="inventory-tools">
               <div className="search-form">
                 <Search size={15} aria-hidden="true" />
-                <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a file" aria-label="Search inventory" />
+                <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find issued gear" aria-label="Search inventory" />
               </div>
               <div className="filters" aria-label="Filter by category" role="group">
                 {filters.map((item) => (
@@ -516,7 +556,7 @@ function Archive({ focusOnEntry }: { focusOnEntry: boolean }) {
                   ))}
                 </ul>
               : <div className="index-empty">
-                  <p>{keyword || filter !== 'All gear' ? 'No files match these filters.' : 'The archive is empty.'}</p>
+                  <p>{keyword || filter !== 'All gear' ? 'No items match these filters.' : 'No items are available to order.'}</p>
                   {(keyword || filter !== 'All gear') && <button className="outline-button" onClick={resetFilters}>Clear filters</button>}
                 </div>)}
           </section>
@@ -524,7 +564,7 @@ function Archive({ focusOnEntry }: { focusOnEntry: boolean }) {
         {!compact && <section className="record-pane" ref={recordPane} tabIndex={-1} aria-label="Selected item record">
           {selected
             ? <ProductDetails key={selected.product.id} entry={selected} add={addToCart} />
-            : <p className="record-empty">Select a file to view its record.</p>}
+            : <p className="record-empty">Select an item to view its record.</p>}
         </section>}
       </div>
       <SystemReadout />

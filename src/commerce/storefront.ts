@@ -35,6 +35,7 @@ interface CatalogPage {
       productType: string
       description: string
       featuredImage: { url: string; altText: string | null } | null
+      rawArtwork: { reference: { image?: { url: string; altText: string | null } | null } | null } | null
       variants: { nodes: (Omit<Variant, 'available'> & { availableForSale: boolean })[] }
     }[]
     pageInfo: { hasNextPage: boolean; endCursor: string | null }
@@ -52,6 +53,9 @@ export async function loadShopifyCatalog(signal?: AbortSignal): Promise<Product[
           nodes {
             id handle title productType description
             featuredImage { url(transform: { maxWidth: 900 }) altText }
+            rawArtwork: metafield(namespace: "custom", key: "raw_artwork") {
+              reference { ... on MediaImage { image { url altText } } }
+            }
             variants(first: 100) {
               nodes { id title availableForSale price { amount currencyCode } }
             }
@@ -61,6 +65,7 @@ export async function loadShopifyCatalog(signal?: AbortSignal): Promise<Product[
       }
     `, { after }, signal)
     for (const item of page.products.nodes) {
+      const artwork = item.rawArtwork?.reference?.image
       products.push({
         id: item.id,
         handle: item.handle,
@@ -68,6 +73,7 @@ export async function loadShopifyCatalog(signal?: AbortSignal): Promise<Product[
         description: item.description,
         category: categories.find((category) => category.toLowerCase() === item.productType.trim().toLowerCase()) ?? 'Other',
         image: item.featuredImage ? { url: item.featuredImage.url, alt: item.featuredImage.altText || item.title } : undefined,
+        artwork: artwork ? { url: artwork.url, alt: artwork.altText || `${item.title} artwork` } : undefined,
         variants: item.variants.nodes.map(({ availableForSale, ...variant }) => ({ ...variant, available: availableForSale })),
       })
     }

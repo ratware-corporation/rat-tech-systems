@@ -20,6 +20,7 @@ export interface Product {
   category: Category
   description: string
   image?: { url: string; alt: string }
+  artwork?: { url: string; alt: string }
   variants: Variant[]
 }
 

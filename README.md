@@ -16,7 +16,7 @@ npm run dev
 ## Connect Shopify
 
 1. Install Shopify’s Headless sales channel, create a storefront, and publish products to that channel.
-2. Set each Shopify product’s **Product type** to `Apparel`, `Tabletop`, or `Accessories` to include it in the matching filter. Other types remain visible under **Shop all**.
+2. Set each Shopify product’s **Product type** to `Apparel`, `Tabletop`, or `Accessories` to include it in the matching filter. Other types remain visible under **All**.
 3. Copy `.env.example` to `.env.local`. Set `VITE_SHOPIFY_STORE_DOMAIN` to the bare `your-store.myshopify.com` domain and `VITE_SHOPIFY_PUBLIC_STOREFRONT_TOKEN` to the public Storefront token from the Headless channel. Vite embeds these values in the browser bundle. Keep private Storefront tokens and Admin API credentials out of frontend environment variables.
 4. Restart the dev server or rebuild the site. Verify your published products, variant availability, subtotal, and checkout in Shopify test mode before launch.
 
@@ -27,4 +27,6 @@ The storefront reads catalog pages from Shopify’s Storefront API, with up to 1
 
 ## Storefront assets
 
-The supplied logo is at `public/images/ratware-logo.jpg`. Sample products use static skeleton placeholders. Products from a connected Shopify catalog display their featured images when available.
+The header and favicon use `public/images/rat-tech-systems-logo.svg`. The transition renders a low-resolution, pixelated version of `public/images/ratlord-prime-logo.svg`. Sample products use static skeleton placeholders. Products from a connected Shopify catalog display their featured images when available.
+
+For **View raw file**, create an image-only file reference product metafield named `custom.raw_artwork` with Storefront API read access, then attach the artwork image to each relevant product.
