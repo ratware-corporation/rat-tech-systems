@@ -79,7 +79,7 @@ function ProductImage({ product, eager = false }: { product: Product; eager?: bo
 function InventoryRow({ entry, selected, onSelect }: {
   entry: InventoryEntry
   selected: boolean
-  onSelect: () => void
+  onSelect: (trigger: HTMLButtonElement) => void
 }) {
   const { product, number } = entry
   const available = product.variants.filter((variant) => variant.available)
@@ -90,7 +90,7 @@ function InventoryRow({ entry, selected, onSelect }: {
 
   return (
     <li>
-      <button type="button" className="inventory-row" aria-pressed={selected} onClick={onSelect}>
+      <button type="button" className="inventory-row" aria-pressed={selected} onClick={(event) => onSelect(event.currentTarget)}>
         <span className="row-indicator" aria-hidden="true">{selected ? '>' : '·'}</span>
         <span className="row-number" aria-hidden="true">{number}</span>
         <span className="row-title"><TypewriterText key={product.title} text={product.title} /></span>
@@ -289,7 +289,7 @@ function Cart({ products, lines, change, loading }: {
 
 export function App() {
   const compact = useSyncExternalStore(subscribeToLayout, isCompactLayout)
-  const replayIntro = import.meta.env.DEV && new URLSearchParams(window.location.search).get('intro') === '1'
+  const replayIntro = new URLSearchParams(window.location.search).get('intro') === '1'
   const [showIntro, setShowIntro] = useState(() => replayIntro || needsEmployeeIntro())
   const [entered, setEntered] = useState(false)
 
@@ -462,9 +462,12 @@ function Archive({ compact, focusOnEntry }: { compact: boolean; focusOnEntry: bo
     return () => window.removeEventListener('keydown', handleNavigation)
   }, [compact])
 
-  function selectEntry(entry: InventoryEntry) {
+  function selectEntry(entry: InventoryEntry, trigger?: HTMLButtonElement) {
     setSelectedId(entry.product.id)
-    if (compact) setPanel('record')
+    if (compact) {
+      trigger?.focus({ preventScroll: true })
+      setPanel('record')
+    }
   }
 
   function addToCart(id: string) {
@@ -510,7 +513,7 @@ function Archive({ compact, focusOnEntry }: { compact: boolean; focusOnEntry: bo
             <span className="welcome-name" aria-hidden="true" data-glitch="[0x?F//%##]">[0x7F::#%?]</span>
           </h1>
 
-          <section className="inventory-pane" ref={indexPane} tabIndex={-1} aria-labelledby="index-heading">
+          <section className="inventory-pane" ref={indexPane} tabIndex={compact ? undefined : -1} aria-labelledby="index-heading">
             <div className="index-heading">
               <h2 id="index-heading">Employee Uniform Orders</h2>
               {catalog.isSuccess && <p aria-live="polite">{visible.length} {visible.length === 1 ? 'item' : 'items'}</p>}
@@ -540,7 +543,7 @@ function Archive({ compact, focusOnEntry }: { compact: boolean; focusOnEntry: bo
             {catalog.isSuccess && (visible.length
               ? <ul className="inventory-rows">
                   {visible.map((entry) => (
-                    <InventoryRow key={entry.product.id} entry={entry} selected={entry.product.id === selected?.product.id} onSelect={() => selectEntry(entry)} />
+                    <InventoryRow key={entry.product.id} entry={entry} selected={entry.product.id === selected?.product.id} onSelect={(trigger) => selectEntry(entry, trigger)} />
                   ))}
                 </ul>
               : <div className="index-empty">

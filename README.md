@@ -13,6 +13,8 @@ npm run dev
 
 `npm run build` checks TypeScript and creates a static build in `dist/`. `npm run preview` serves that build locally. No account is needed to browse, choose a product variant, or edit a sample cart. The browser remembers the cart between visits.
 
+To replay the employee login and Ratlord Prime splash, open `/?intro=1` on the local or deployed storefront. Refresh that URL to replay it again without changing your saved intro preference.
+
 ## Connect Shopify
 
 1. Install Shopify’s Headless sales channel, create a storefront, and publish products to that channel.
