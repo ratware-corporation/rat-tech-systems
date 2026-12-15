@@ -622,6 +622,7 @@ body:has(.drawer[open], .raw-file-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
   .record-media::after, .type-echo, .welcome-name::after, .raw-file-dialog[open] { animation: none; }
+  .drawer-full::backdrop { transition: none; }
 }
 
 /* Short signal drift shared by the archive, the boot console and each drawer. */

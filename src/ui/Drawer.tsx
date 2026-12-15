@@ -1,7 +1,31 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { useIsPresent } from "motion/react";
+import { useIsPresent, useReducedMotion, type Variants } from "motion/react";
 import * as m from "motion/react-m";
 import { X } from "lucide-react";
+
+const slideVariants: Variants = {
+  parked: {
+    x: "100%",
+    opacity: 0,
+    transition: { duration: 0.16, ease: "easeIn" },
+  },
+  deployed: {
+    x: ["100%", "-1%", "0%"],
+    opacity: 1,
+    transition: { duration: 0.26, times: [0, 0.82, 1], ease: "easeOut" },
+  },
+};
+
+const foldVariants: Variants = {
+  parked: {
+    clipPath: "inset(50% 0% 50% 0%)",
+    transition: { duration: 0.19, ease: "easeIn" },
+  },
+  deployed: {
+    clipPath: "inset(0% 0% 0% 0%)",
+    transition: { duration: 0.3, ease: [0.18, 0.72, 0.25, 1] },
+  },
+};
 
 export function Drawer({
   title,
@@ -16,6 +40,8 @@ export function Drawer({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const present = useIsPresent();
+  const reducedMotion = useReducedMotion();
+  const animateDrawer = !fullWidth || !reducedMotion;
   const titleId = useId();
 
   useEffect(() => {
@@ -30,21 +56,10 @@ export function Drawer({
       className={fullWidth ? "drawer drawer-full" : "drawer"}
       aria-labelledby={titleId}
       data-leaving={!present || undefined}
-      initial='parked'
-      animate='deployed'
-      exit='parked'
-      variants={{
-        parked: {
-          x: "100%",
-          opacity: 0,
-          transition: { duration: 0.16, ease: "easeIn" },
-        },
-        deployed: {
-          x: ["100%", "-1%", "0%"],
-          opacity: 1,
-          transition: { duration: 0.26, times: [0, 0.82, 1], ease: "easeOut" },
-        },
-      }}
+      initial={animateDrawer && "parked"}
+      animate={animateDrawer ? "deployed" : undefined}
+      exit={animateDrawer ? "parked" : undefined}
+      variants={fullWidth ? foldVariants : slideVariants}
       onAnimationComplete={(state) => {
         if (state === "parked" && !present) dialog.current?.close();
       }}
