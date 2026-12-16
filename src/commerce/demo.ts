@@ -35,4 +35,16 @@ export const demoProducts = [
   product('grid-runner', 'Grid Runner Playmat', 'Tabletop', '38', 'A low-profile neoprene playmat with a teal hex grid, stitched edges and a rubber backing.'),
   product('low-signal', 'Low Signal Cap', 'Accessories', '26', 'An adjustable black twill cap with an embroidered amber sigil and a matte metal clasp.'),
   product('field-log', 'Field Log', 'Accessories', '18', 'A hardbound grid notebook for campaign notes, character sketches and ideas worth keeping.'),
+  {
+    ...product(
+      'decipher-the-pattern-print',
+      'Decipher the Pattern Print',
+      'Other',
+      '18',
+      'A standalone art print of the Decipher the Pattern graphic from the Terminal Tee.',
+      ['Default Title'],
+      terminalTeeArtwork,
+    ),
+    image: terminalTeeArtwork,
+  },
 ]

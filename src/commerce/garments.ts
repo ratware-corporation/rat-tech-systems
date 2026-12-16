@@ -14,6 +14,7 @@ export type PrintZone = 'front' | 'back' | 'leftSleeve' | 'rightSleeve'
 
 export interface Garment {
   modelUrl: string
+  printHandle?: string
   color: string
   roughness?: number
   preview?: { url: string; alt: string }
@@ -40,6 +41,7 @@ const terminalTeePrint = {
 export const garmentByHandle: Readonly<Partial<Record<string, Garment>>> = {
   'terminal-tee': {
     modelUrl: '/models/terminal-tee-clo.glb',
+    printHandle: 'decipher-the-pattern-print',
     color: '#242524',
     preview: terminalTeePrint,
     prints: {

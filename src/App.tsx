@@ -5,12 +5,12 @@ import {
   useState,
   useSyncExternalStore,
   type MouseEventHandler,
+  type ReactNode,
 } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import {
-  ChevronRight,
   Minus,
   Plus,
   Search,
@@ -39,8 +39,11 @@ import {
 } from "./commerce/types";
 import { LorePage } from "./lore/LorePage";
 import { Drawer } from "./ui/Drawer";
+import { ScreenCorners } from "./ui/ScreenCorners";
 import { openScreenDialog, ScreenRaster } from "./ui/ScreenRaster";
-import { ScreenSwitch, screenSwitchDuration } from "./ui/ScreenSwitch";
+import { ScreenSwitch } from "./ui/ScreenSwitch";
+import { TerminalHome } from "./ui/TerminalHome";
+import { TerminalTabs, terminalSections } from "./ui/TerminalTabs";
 import { TypewriterText } from "./ui/TypewriterText";
 import { SystemReadout, type SystemUpdate } from "./ui/SystemReadout";
 
@@ -48,6 +51,7 @@ type Filter = "All gear" | (typeof categories)[number];
 interface InventoryEntry {
   product: Product;
   number: string;
+  isPrint?: boolean;
 }
 
 const filters = ["All gear", ...categories] as const;
@@ -63,9 +67,15 @@ function isCompactLayout() {
   return window.matchMedia(compactLayout).matches;
 }
 
-function Brand() {
+function Brand({
+  onNavigate,
+  home = false,
+}: {
+  onNavigate: MouseEventHandler<HTMLAnchorElement>;
+  home?: boolean;
+}) {
   return (
-    <>
+    <a className='brand' href='/' onClick={onNavigate} aria-label='Rat Tech Systems home' aria-current={home ? 'page' : undefined}>
       <span className='brand-mark'>
         <img
           src='/images/rat-tech-systems-logo.svg'
@@ -77,7 +87,7 @@ function Brand() {
       <span className='brand-text'>
         RAT TECH<small>SYSTEMS</small>
       </span>
-    </>
+    </a>
   );
 }
 
@@ -103,54 +113,33 @@ function InventoryRow({
   entry,
   selected,
   onSelect,
+  children,
 }: {
   entry: InventoryEntry;
   selected: boolean;
   onSelect: (trigger: HTMLButtonElement) => void;
+  children?: ReactNode;
 }) {
-  const { product, number } = entry;
-  const available = product.variants.filter((variant) => variant.available);
-  const variants = available.length ? available : product.variants;
-  const price = variants.reduce<(typeof variants)[number] | undefined>(
-    (lowest, variant) =>
-      !lowest || Number(variant.price.amount) < Number(lowest.price.amount)
-        ? variant
-        : lowest,
-    undefined,
-  );
-  const hasRange = variants.some(
-    (variant) => variant.price.amount !== price?.price.amount,
-  );
+  const { product, number, isPrint } = entry;
+  const soldOut = !product.variants.some((variant) => variant.available);
 
   return (
     <li>
       <button
         type='button'
         className='inventory-row'
+        data-print={isPrint || undefined}
         aria-pressed={selected}
         onClick={(event) => onSelect(event.currentTarget)}
       >
-        <span className='row-indicator' aria-hidden='true'>
-          {selected ? ">" : "·"}
-        </span>
-        <span className='row-number' aria-hidden='true'>
-          {number}
-        </span>
+        <span className='file-branch' aria-hidden='true' />
+        {!isPrint && <span className='row-number' aria-hidden='true'>{number}</span>}
         <span className='row-title'>
           <TypewriterText key={product.title} text={product.title} />
-        </span>
-        <span className='sr-only'>{product.category}</span>
-        <span className='row-price'>
-          {available.length && price ? (
-            <>
-              {hasRange && <small>From </small>}
-              {formatMoney(price.price)}
-            </>
-          ) : (
-            "Sold out"
-          )}
+          {soldOut && <small className='row-status'>[ Sold out ]</small>}
         </span>
       </button>
+      {children}
     </li>
   );
 }
@@ -243,13 +232,13 @@ function ProductDetails({
     >
       <div className='record-heading'>
         <p className='record-category'>
-          File {number} <span aria-hidden='true'>/</span> {product.category}
+          File {number} <span aria-hidden='true'>/</span> {entry.isPrint ? 'Artwork' : product.category}
         </p>
         <h2>
           <TypewriterText key={product.title} text={product.title} echo />
         </h2>
       </div>
-      <div className='record-media' data-garment={!!garment || undefined}>
+      <div className='record-media' data-garment={!!garment || undefined} data-print={entry.isPrint || undefined}>
         {garment ? (
           <GarmentViewer
             garment={garment}
@@ -496,30 +485,19 @@ export function App() {
 
   return (
     <>
-      <AnimatePresence initial={false} mode='wait'>
-        {showIntro ? (
-          <EmployeePortal
-            key='portal'
-            compact={compact}
-            onEnter={enterArchive}
-          />
-        ) : (
-          <StorefrontScreens
-            key='storefront'
-            compact={compact}
-            focusOnEntry={entered}
-          />
-        )}
-      </AnimatePresence>
+      {showIntro ? (
+        <EmployeePortal onEnter={enterArchive} />
+      ) : (
+        <StorefrontScreens compact={compact} focusOnEntry={entered} />
+      )}
       <ScreenRaster />
     </>
   );
 }
 
 function readScreen() {
-  return window.location.pathname.replace(/\/+$/, "") === "/lore"
-    ? "lore"
-    : "catalog";
+  const path = window.location.pathname.replace(/\/+$/, "");
+  return terminalSections.find(({ href }) => path === href)?.screen ?? "home";
 }
 
 function StorefrontScreens({
@@ -530,32 +508,30 @@ function StorefrontScreens({
   focusOnEntry: boolean;
 }) {
   const reducedMotion = useReducedMotion();
-  const [destination, setDestination] = useState(readScreen);
+  const [showSplash, setShowSplash] = useState(true);
   const [screen, setScreen] = useState(readScreen);
   const [catalogMounted, setCatalogMounted] = useState(screen === "catalog");
   const [focusOnSwitch, setFocusOnSwitch] = useState(false);
-  const switching = screen !== destination;
-  const duration = screenSwitchDuration(compact);
+  const [homeVisit, setHomeVisit] = useState(0);
+  const splashVisible = showSplash && !reducedMotion;
+  const focusScreen = !splashVisible && (focusOnEntry || focusOnSwitch);
 
+  function syncScreen() {
+    const next = readScreen();
+    if (next === screen) return;
+    if (next === "catalog") setCatalogMounted(true);
+    if (next === "home") setHomeVisit((index) => index + 1);
+    setScreen(next);
+    setFocusOnSwitch(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  const onPopState = useEffectEvent(syncScreen);
   useEffect(() => {
-    const syncDestination = () => setDestination(readScreen());
-    window.addEventListener("popstate", syncDestination);
-    return () => window.removeEventListener("popstate", syncDestination);
+    const listener = () => onPopState();
+    window.addEventListener("popstate", listener);
+    return () => window.removeEventListener("popstate", listener);
   }, []);
-
-  useEffect(() => {
-    if (!switching) return;
-    const timer = window.setTimeout(
-      () => {
-        if (destination === "catalog") setCatalogMounted(true);
-        setScreen(destination);
-        setFocusOnSwitch(true);
-        window.scrollTo({ top: 0, behavior: "instant" });
-      },
-      reducedMotion ? 0 : duration * 1000,
-    );
-    return () => window.clearTimeout(timer);
-  }, [destination, duration, reducedMotion, switching]);
 
   const navigate: MouseEventHandler<HTMLAnchorElement> = (event) => {
     if (
@@ -571,35 +547,44 @@ function StorefrontScreens({
     const nextPath = event.currentTarget.pathname;
     if (nextPath !== window.location.pathname) {
       window.history.pushState(null, "", nextPath);
-      setDestination(readScreen());
+      syncScreen();
     }
   };
 
   return (
     <>
-      <div inert={switching}>
+      <div className='terminal-hologram' aria-hidden='true'><span /></div>
+      <ScreenCorners entering={splashVisible} />
+      <div inert={splashVisible}>
+        {screen === "home" && (
+          <TerminalHome
+            brand={<Brand onNavigate={navigate} home />}
+            compact={compact}
+            focusOnEntry={focusScreen}
+            onNavigate={navigate}
+            visit={homeVisit}
+          />
+        )}
         {catalogMounted && (
           <div hidden={screen !== "catalog"}>
             <Archive
               compact={compact}
-              active={screen === "catalog" && !switching}
-              focusOnEntry={focusOnEntry || focusOnSwitch}
-              onOpenLore={navigate}
+              active={screen === "catalog" && !splashVisible}
+              focusOnEntry={focusScreen}
+              onNavigate={navigate}
             />
           </div>
         )}
         {screen === "lore" && (
           <LorePage
             compact={compact}
-            focusOnEntry={focusOnEntry || focusOnSwitch}
-            onReturn={navigate}
-            brand={<Brand />}
+            focusOnEntry={focusScreen}
+            onNavigate={navigate}
+            brand={<Brand onNavigate={navigate} />}
           />
         )}
       </div>
-      {!reducedMotion && (
-        <ScreenSwitch active={switching} duration={duration} />
-      )}
+      {splashVisible && <ScreenSwitch onComplete={() => setShowSplash(false)} />}
     </>
   );
 }
@@ -652,12 +637,12 @@ function Archive({
   compact,
   active,
   focusOnEntry,
-  onOpenLore,
+  onNavigate,
 }: {
   compact: boolean;
   active: boolean;
   focusOnEntry: boolean;
-  onOpenLore: MouseEventHandler<HTMLAnchorElement>;
+  onNavigate: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const archive = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -668,6 +653,9 @@ function Archive({
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string>();
   const [panel, setPanel] = useState<"record" | "cart" | null>(null);
+  useEffect(() => {
+    if (!active) setPanel(null);
+  }, [active]);
   const indexPane = useRef<HTMLElement>(null);
   const recordPane = useRef<HTMLElement>(null);
   const { lines, add, change } = useCart();
@@ -678,19 +666,36 @@ function Archive({
     initialData: isShopify ? undefined : demoProducts,
   });
   const products = catalog.data ?? [];
+  const productsByHandle = new Map(products.map((product) => [product.handle, product]));
+  const printsByParent = new Map<string, Product>();
+  for (const product of products) {
+    const printHandle = garmentByHandle[product.handle]?.printHandle;
+    const print = printHandle ? productsByHandle.get(printHandle) : undefined;
+    if (print && print.id !== product.id) printsByParent.set(product.id, print);
+  }
+  const nestedIds = new Set([...printsByParent.values()].map((print) => print.id));
   const keyword = search.trim().toLowerCase();
-  const visible = products
-    .map((product, index) => ({
-      product,
-      number: String(index + 1).padStart(3, "0"),
-    }))
-    .filter(
-      ({ product }) =>
-        (filter === "All gear" || product.category === filter) &&
-        [product.title, product.category, product.description].some((value) =>
-          value.toLowerCase().includes(keyword),
-        ),
+  const matchesSearch = (product: Product) =>
+    [product.title, product.category, product.description].some((value) =>
+      value.toLowerCase().includes(keyword),
     );
+  const visibleGroups = products
+    .filter((product) => !nestedIds.has(product.id))
+    .map((product, index) => {
+      const number = String(index + 1).padStart(3, "0");
+      const entry: InventoryEntry = { product, number };
+      const printProduct = printsByParent.get(product.id);
+      const parentMatches = matchesSearch(product);
+      const print: InventoryEntry | undefined =
+        printProduct && (parentMatches || matchesSearch(printProduct))
+          ? { product: printProduct, number: `${number}.A`, isPrint: true }
+          : undefined;
+      return { entry, parentMatches, print };
+    })
+    .filter(({ entry, parentMatches, print }) =>
+      (filter === "All gear" || entry.product.category === filter) && (parentMatches || print),
+    );
+  const visible = visibleGroups.flatMap(({ entry, print }) => print ? [entry, print] : [entry]);
   const selected = visible.find(({ product }) => product.id === selectedId);
   const cartCount = lines.reduce((count, line) => count + line.quantity, 0);
 
@@ -729,6 +734,8 @@ function Archive({
     );
     const current = focusedRow >= 0 ? focusedRow : selectedIndex;
 
+    if (isIndependentControl) return;
+
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       const inRecord = record?.contains(target);
       if (event.key === "ArrowRight" && !inRecord && visible.length) {
@@ -744,7 +751,7 @@ function Archive({
       return;
     }
 
-    if (isIndependentControl || !rows.length) return;
+    if (!rows.length) return;
     const direction = { ArrowUp: -1, ArrowDown: 1 }[event.key];
     const rowJump = { Home: -Infinity, End: Infinity }[event.key];
     const offset = direction ?? (focusedRow >= 0 ? rowJump : undefined);
@@ -804,52 +811,16 @@ function Archive({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
       >
-        <div className='archive-corners' aria-hidden='true'>
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
         <header className='archive-masthead'>
-          <span className='brand'>
-            <Brand />
-          </span>
-          <details className='bulletin'>
-            <summary>
-              <ChevronRight size={15} aria-hidden='true' /> Research bulletin /
-              34112
-            </summary>
-            <div className='bulletin-text'>
-              <h2>Cortex Vision / Pattern Readout</h2>
-              <p>
-                The subjects reported a recurring pattern after exposure.
-                Research filed the reports under successful adaptation. Textile
-                reproduction is pending review.
-              </p>
-              <a
-                className='terminal-link bulletin-files-link'
-                href='/lore'
-                onClick={onOpenLore}
-              >
-                Open research files <span aria-hidden='true'>→</span>
-              </a>
-            </div>
-          </details>
+          <Brand onNavigate={onNavigate} />
+          <TerminalTabs current='catalog' onNavigate={onNavigate} />
         </header>
 
         <div className='archive-layout'>
           <div className='archive-directory'>
             <p className='archive-department'>RTS / Distribution terminal</p>
             <h1 className='archive-title'>
-              <span className='archive-title-label'>Welcome</span>
-              <span className='sr-only'>Employee name redacted</span>
-              <span
-                className='welcome-name'
-                aria-hidden='true'
-                data-glitch='[0x?F//%##]'
-              >
-                [0x7F::#%?]
-              </span>
+              <span className='archive-title-label'>Catalog</span>
             </h1>
 
             <section
@@ -905,7 +876,6 @@ function Archive({
                         <span />
                         <span />
                         <span />
-                        <span />
                       </li>
                     ))}
                   </ul>
@@ -925,13 +895,23 @@ function Archive({
               {catalog.isSuccess &&
                 (visible.length ? (
                   <ul className='inventory-rows'>
-                    {visible.map((entry) => (
+                    {visibleGroups.map(({ entry, print }) => (
                       <InventoryRow
                         key={entry.product.id}
                         entry={entry}
                         selected={entry.product.id === selected?.product.id}
                         onSelect={(trigger) => selectEntry(entry, trigger)}
-                      />
+                      >
+                        {print && (
+                          <ul className='inventory-children'>
+                            <InventoryRow
+                              entry={print}
+                              selected={print.product.id === selected?.product.id}
+                              onSelect={(trigger) => selectEntry(print, trigger)}
+                            />
+                          </ul>
+                        )}
+                      </InventoryRow>
                     ))}
                   </ul>
                 ) : (

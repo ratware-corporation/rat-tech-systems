@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useIsPresent, useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
-import { ScreenSwitch, screenSwitchDuration } from "./ui/ScreenSwitch";
+import { useReducedMotion } from "motion/react";
 
 export const employeeIntroKey = "ratware:employee-intro:v1";
 
@@ -18,7 +16,7 @@ const bootLines = [
   "Rat Tech Systems index mounted",
   "Employee console online",
 ];
-const employeeId = "RTS-47138";
+export const employeeId = "RTS-47138";
 const maskedPass = "••••••••";
 const bootStart = 100;
 const checkInterval = 610;
@@ -32,10 +30,8 @@ const employeeTypingAt = loginAt + 400;
 const passwordTypingAt = employeeTypingAt + employeeId.length * keystroke + 280;
 const readyAt = passwordTypingAt + maskedPass.length * keystroke;
 
-export function EmployeePortal({ compact, onEnter }: { compact: boolean; onEnter: () => void }) {
-  const transitionDuration = screenSwitchDuration(compact);
+export function EmployeePortal({ onEnter }: { onEnter: () => void }) {
   const reducedMotion = useReducedMotion();
-  const present = useIsPresent();
   const [elapsed, setElapsed] = useState(0);
   const [granted, setGranted] = useState(false);
   const submitButton = useRef<HTMLButtonElement>(null);
@@ -75,23 +71,7 @@ export function EmployeePortal({ compact, onEnter }: { compact: boolean; onEnter
   );
 
   return (
-    <m.main
-      className='employee-portal screen-signal'
-      aria-labelledby='employee-title'
-      exit={
-        reducedMotion
-          ? { opacity: 0, transition: { duration: 0 } }
-          : {
-              opacity: [1, 1, 0],
-              transition: {
-                duration: transitionDuration,
-                times: [0, 0.82, 1],
-                ease: "linear",
-              },
-            }
-      }
-    >
-      {!reducedMotion && <ScreenSwitch active={!present} duration={transitionDuration} />}
+    <main className='employee-portal screen-signal' aria-labelledby='employee-title'>
       <div className='employee-console'>
         <p className='archive-department'>Rat Tech Systems / Internal access</p>
         <h1 id='employee-title'>
@@ -108,15 +88,10 @@ export function EmployeePortal({ compact, onEnter }: { compact: boolean; onEnter
             const filledSegments = Math.floor(progress * meterSegments.length);
             const percent = (filledSegments * 100) / meterSegments.length;
             return (
-              <li key={line} data-visible={checkTime >= 0}>
-                {complete ? (
-                  <>
-                    <span className='boot-marker' data-complete>
-                      [ OK ]
-                    </span>
-                    <span>{line}</span>
-                  </>
-                ) : (
+              <li key={line} data-visible={checkTime >= 0} data-complete={complete || undefined}>
+                <span className='boot-marker'>[ OK ]</span>
+                <span className='boot-message'>{line}</span>
+                {!complete && (
                   <span className='boot-progress'>
                     <span>[</span>
                     <span className='boot-progress-track'>
@@ -178,6 +153,6 @@ export function EmployeePortal({ compact, onEnter }: { compact: boolean; onEnter
           )}
         </div>
       </div>
-    </m.main>
+    </main>
   );
 }

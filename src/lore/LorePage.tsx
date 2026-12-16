@@ -11,6 +11,7 @@ import { ChevronRight } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { Drawer } from "../ui/Drawer";
 import { SystemReadout, type SystemUpdate } from "../ui/SystemReadout";
+import { TerminalTabs } from "../ui/TerminalTabs";
 import { TypewriterText, useTypewriterCount } from "../ui/TypewriterText";
 import {
   loreFiles,
@@ -180,12 +181,12 @@ function FileRecord({ file }: { file: LoreFile }) {
 export function LorePage({
   compact,
   focusOnEntry,
-  onReturn,
+  onNavigate,
   brand,
 }: {
   compact: boolean;
   focusOnEntry: boolean;
-  onReturn: MouseEventHandler<HTMLAnchorElement>;
+  onNavigate: MouseEventHandler<HTMLAnchorElement>;
   brand: ReactNode;
 }) {
   const main = useRef<HTMLElement>(null);
@@ -196,7 +197,7 @@ export function LorePage({
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Research Files — Rat Tech Systems";
+    document.title = "Internal Files — Rat Tech Systems";
     return () => {
       document.title = previousTitle;
     };
@@ -293,22 +294,14 @@ export function LorePage({
       ref={main}
       tabIndex={-1}
     >
-      <div className='archive-corners' aria-hidden='true'>
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
       <header className='archive-masthead'>
-        <span className='brand'>{brand}</span>
-        <a className='terminal-link' href='/' onClick={onReturn}>
-          <span aria-hidden='true'>←</span> Return to distribution
-        </a>
+        {brand}
+        <TerminalTabs current='lore' onNavigate={onNavigate} />
       </header>
 
       <div className='lore-heading'>
         <p className='archive-department'>RTS / Internal research</p>
-        <h1>Research Files</h1>
+        <h1>Internal Files</h1>
         <p className='lore-prompt'>
           <TypewriterText text={"RTS:\\RESEARCH> Select a file to begin."} />
         </p>
@@ -345,7 +338,7 @@ export function LorePage({
                           }
                         }}
                       >
-                        <span className='lore-file-branch' aria-hidden='true' />
+                        <span className='file-branch' aria-hidden='true' />
                         <span>{file.filename}</span>
                         {!file.sections && <small>[ Locked ]</small>}
                       </button>

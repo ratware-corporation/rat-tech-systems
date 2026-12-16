@@ -1,10 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-export function screenSwitchDuration(compact: boolean) {
-  return compact ? 1.5 : .72
-}
-
-export function ScreenSwitch({ active, duration }: { active: boolean; duration: number }) {
+export function ScreenSwitch({ onComplete }: { onComplete: () => void }) {
   const splashLogo = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -19,10 +15,10 @@ export function ScreenSwitch({ active, duration }: { active: boolean; duration: 
   }, [])
 
   return (
-    <div className="screen-switch" data-switching={active || undefined} aria-hidden="true">
-      <div className="portal-splash" style={{ animationDuration: `${duration}s` }}>
-        <canvas ref={splashLogo} width="72" height="72" />
-      </div>
+    <div className="portal-splash" aria-hidden="true" onAnimationEnd={event => {
+      if (event.target === event.currentTarget) onComplete()
+    }}>
+      <canvas ref={splashLogo} width="72" height="72" />
       <div className="portal-sweep" />
     </div>
   )
