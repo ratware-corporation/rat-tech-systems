@@ -98,7 +98,7 @@ body:has(.drawer[open], .raw-file-dialog[open]) { overflow: hidden; }
 .checkout-note { border: 1px solid var(--border-strong); background: var(--selected); padding: 12px; }
 
 .archive {
-  --archive-top-gutter: clamp(23px, 4.5vh, 54px);
+  --archive-top-gutter: var(--terminal-top-gutter, clamp(23px, 4.5vh, 54px));
   --archive-dock-bottom: max(29px, calc(env(safe-area-inset-bottom) + 18px));
   --cart-clearance: 0px;
   position: relative;
@@ -635,7 +635,7 @@ body:has(.drawer[open], .raw-file-dialog[open]) { overflow: hidden; }
   .archive-title { margin-bottom: clamp(35px, 6svh, 66px); }
 }
 @media (max-width: 1040px) {
-  .archive { --workspace-gutter: clamp(24px, 5vw, 65px); }
+  :is(.archive, .terminal-section) { --workspace-gutter: clamp(24px, 5vw, 65px); }
   .archive-layout { gap: 45px; }
   .record-media, .record-data { margin-left: 12px; }
 }
@@ -643,7 +643,7 @@ body:has(.drawer[open], .raw-file-dialog[open]) { overflow: hidden; }
   :root { scrollbar-gutter: stable; }
 }
 @media (max-width: 760px) {
-  .archive { --workspace-gutter: clamp(20px, 5vw, 35px); }
+  :is(.archive, .terminal-section) { --workspace-gutter: clamp(20px, 5vw, 35px); }
   .archive-masthead { align-items: center; gap: 10px; }
   .archive-masthead .brand { flex: none; gap: 7px; }
   .archive-masthead .brand-mark { width: 32px; height: 32px; }
@@ -731,8 +731,14 @@ body:has(.drawer[open], .raw-file-dialog[open]) { overflow: hidden; }
   cursor: pointer;
 }
 .employee-portal .portal-enter { cursor: inherit; }
+:root:has(.portal-splash) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .portal-splash {
   position: fixed;
+  overflow: clip;
+  touch-action: none;
   inset: 0;
   z-index: 6;
   display: grid;
@@ -849,7 +855,62 @@ body:has(.drawer[open], .raw-file-dialog[open]) { overflow: hidden; }
   .screen-raster-clock, [data-cursor]::after, .inventory-skeleton { animation: none; }
 }
 
-.lore-terminal .archive-masthead { align-items: center; }
+.terminal-section {
+  --terminal-top-gutter: clamp(23px, 4.5vh, 54px);
+  --terminal-header-height: calc(var(--terminal-top-gutter) + 44px);
+  --terminal-content-height: calc(100svh - var(--terminal-header-height));
+}
+.terminal-section-header {
+  align-items: center;
+  padding: var(--terminal-top-gutter) var(--workspace-gutter) 0;
+}
+.terminal-section .archive {
+  min-height: var(--terminal-content-height);
+  padding-top: 0;
+}
+@media (max-width: 760px) {
+  .terminal-section {
+    --terminal-top-gutter: max(clamp(16px, 3svh, 27px), env(safe-area-inset-top));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-section[data-from-home] > .terminal-section-header {
+    animation: terminal-section-reveal 440ms ease-out both;
+  }
+  .terminal-section[data-from-home] :is(.archive-layout, .lore-heading, .lore-layout) {
+    animation: terminal-content-settle 440ms cubic-bezier(.2, .65, .25, 1) both;
+  }
+  @keyframes terminal-section-reveal {
+    from { opacity: .35; }
+    to { opacity: 1; }
+  }
+  @keyframes terminal-content-settle {
+    from { opacity: .34; translate: 0 clamp(18px, 3.25svh, 28px); }
+    to { opacity: 1; translate: 0 0; }
+  }
+  .terminal-tab-sweep {
+    position: fixed;
+    inset: var(--terminal-header-height) var(--workspace-gutter) 0;
+    z-index: 3;
+    overflow: clip;
+    pointer-events: none;
+  }
+  .terminal-tab-sweep::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 2px, #1118 2px 3px),
+      linear-gradient(to bottom, transparent 43%, #e8eee221 49%, #e8eee27a 50%, #e8eee21c 51%, transparent 55%);
+    mask-image: linear-gradient(to bottom, transparent 43%, #000 48% 52%, transparent 55%);
+    animation: terminal-tab-scan 220ms linear both;
+  }
+  @keyframes terminal-tab-scan {
+    0% { transform: translateY(-56%); opacity: 1; }
+    78% { opacity: .65; }
+    100% { transform: translateY(56%); opacity: 0; }
+  }
+}
 .lore-heading { margin: clamp(34px, 7vh, 82px) 0 clamp(28px, 5vh, 54px); }
 .lore-heading h1 {
   margin: 6px 0 10px;
@@ -937,8 +998,8 @@ li:last-child > :is(.lore-file, .inventory-row) .file-branch::before { content: 
 @media (min-width: 761px) and (min-height: 38rem) {
   .lore-terminal {
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    height: 100svh;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: var(--terminal-content-height);
     padding-bottom: calc(var(--archive-dock-bottom) + 2.5rem);
   }
   .lore-layout { grid-template-rows: minmax(0, 1fr); }
@@ -1086,8 +1147,8 @@ li:last-child > :is(.lore-file, .inventory-row) .file-branch::before { content: 
 @media (min-height: 38rem) {
   .catalog-terminal {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    height: 100svh;
+    grid-template-rows: minmax(0, 1fr);
+    height: var(--terminal-content-height);
     padding-bottom: var(--catalog-bottom);
   }
   .catalog-terminal .archive-layout { align-items: stretch; }
@@ -1129,7 +1190,6 @@ li:last-child > :is(.lore-file, .inventory-row) .file-branch::before { content: 
   .catalog-terminal {
     --catalog-gap: clamp(18px, 3.6svh, 35px);
     --catalog-bottom: calc(var(--archive-dock-bottom) + 1.55rem + var(--cart-clearance));
-    --archive-top-gutter: max(clamp(16px, 3svh, 27px), env(safe-area-inset-top));
   }
   .catalog-terminal .archive-title { margin-bottom: clamp(15px, 2.7svh, 24px); }
   .catalog-terminal .inventory-row { min-height: 44px; }
@@ -1152,7 +1212,15 @@ li:last-child > :is(.lore-file, .inventory-row) .file-branch::before { content: 
   opacity: .16;
   pointer-events: none;
 }
+.terminal-hologram::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #b9d6cb64, #b9d6cb36 47%, transparent 100%);
+}
 .terminal-hologram > span {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -1252,17 +1320,12 @@ li:last-child > :is(.lore-file, .inventory-row) .file-branch::before { content: 
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(button:not(:disabled), a[href]:not(.home-destination), summary, .garment-canvas, input[type='search']):focus-visible,
-  button[aria-pressed='true']:not(:disabled),
-  .terminal-tabs [aria-current='page'],
-  .variant input:not(:disabled):is(:checked, :focus-visible) + span,
   .portal-enter:enabled {
     animation: terminal-control-pulse 2.3s ease-in-out infinite;
   }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  :is(button:not(:disabled), a[href]:not(.home-destination), summary):hover,
-  .variant:hover input:not(:disabled) + span {
+  :is(.inventory-row, .lore-file):not(:disabled):hover {
     animation: terminal-control-pulse 2.3s ease-in-out infinite;
   }
 }

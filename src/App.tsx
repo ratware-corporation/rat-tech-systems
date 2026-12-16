@@ -495,7 +495,7 @@ export function App() {
   );
 }
 
-function readScreen() {
+function readScreen(): (typeof terminalSections)[number]["screen"] | "home" {
   const path = window.location.pathname.replace(/\/+$/, "");
   return terminalSections.find(({ href }) => path === href)?.screen ?? "home";
 }
@@ -513,12 +513,21 @@ function StorefrontScreens({
   const [catalogMounted, setCatalogMounted] = useState(screen === "catalog");
   const [focusOnSwitch, setFocusOnSwitch] = useState(false);
   const [homeVisit, setHomeVisit] = useState(0);
+  const [tabSweep, setTabSweep] = useState(0);
+  const [enteringSection, setEnteringSection] = useState(false);
   const splashVisible = showSplash && !reducedMotion;
   const focusScreen = !splashVisible && (focusOnEntry || focusOnSwitch);
 
   function syncScreen() {
     const next = readScreen();
     if (next === screen) return;
+    const sweepToSection = next !== "home" && !reducedMotion && !splashVisible;
+    setEnteringSection(screen === "home" && sweepToSection);
+    if (sweepToSection) {
+      setTabSweep((previous) => previous + 1);
+    } else {
+      setTabSweep(0);
+    }
     if (next === "catalog") setCatalogMounted(true);
     if (next === "home") setHomeVisit((index) => index + 1);
     setScreen(next);
@@ -565,24 +574,48 @@ function StorefrontScreens({
             visit={homeVisit}
           />
         )}
-        {catalogMounted && (
-          <div hidden={screen !== "catalog"}>
-            <Archive
-              compact={compact}
-              active={screen === "catalog" && !splashVisible}
-              focusOnEntry={focusScreen}
-              onNavigate={navigate}
+        <div
+          className='terminal-section'
+          hidden={screen === "home"}
+          data-from-home={(enteringSection && !reducedMotion) || undefined}
+        >
+          {screen !== "home" && (
+            <>
+              {screen === "catalog" && (
+                <a className='skip-link' href='#inventory'>Skip to inventory</a>
+              )}
+              <header
+                className='archive-masthead terminal-section-header'
+                onAnimationEnd={(event) => {
+                  if (event.animationName === "terminal-section-reveal") setEnteringSection(false);
+                }}
+              >
+                <Brand onNavigate={navigate} />
+                <TerminalTabs current={screen} onNavigate={navigate} />
+              </header>
+            </>
+          )}
+          {catalogMounted && (
+            <div hidden={screen !== "catalog"}>
+              <Archive
+                compact={compact}
+                active={screen === "catalog" && !splashVisible}
+                focusOnEntry={focusScreen}
+              />
+            </div>
+          )}
+          {screen === "lore" && (
+            <LorePage compact={compact} focusOnEntry={focusScreen} />
+          )}
+          {tabSweep > 0 && !reducedMotion && (
+            <div
+              key={tabSweep}
+              className='terminal-tab-sweep'
+              aria-hidden='true'
+              onAnimationEnd={() => setTabSweep(0)}
             />
-          </div>
-        )}
-        {screen === "lore" && (
-          <LorePage
-            compact={compact}
-            focusOnEntry={focusScreen}
-            onNavigate={navigate}
-            brand={<Brand onNavigate={navigate} />}
-          />
-        )}
+          )}
+        </div>
       </div>
       {splashVisible && <ScreenSwitch onComplete={() => setShowSplash(false)} />}
     </>
@@ -637,12 +670,10 @@ function Archive({
   compact,
   active,
   focusOnEntry,
-  onNavigate,
 }: {
   compact: boolean;
   active: boolean;
   focusOnEntry: boolean;
-  onNavigate: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const archive = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -798,24 +829,13 @@ function Archive({
 
   return (
     <>
-      <a className='skip-link' href='#inventory'>
-        Skip to inventory
-      </a>
-      <m.main
+      <main
         ref={archive}
         className='archive catalog-terminal screen-signal'
         data-cart-loaded={cartCount > 0 || undefined}
         id='inventory'
         tabIndex={-1}
-        initial={focusOnEntry ? { opacity: 0, y: 7 } : false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
       >
-        <header className='archive-masthead'>
-          <Brand onNavigate={onNavigate} />
-          <TerminalTabs current='catalog' onNavigate={onNavigate} />
-        </header>
-
         <div className='archive-layout'>
           <div className='archive-directory'>
             <p className='archive-department'>RTS / Distribution terminal</p>
@@ -952,7 +972,7 @@ function Archive({
           )}
         </div>
         <SystemReadout updates={distributionUpdates} />
-      </m.main>
+      </main>
       <AnimatePresence>
         {cartCount > 0 && (
           <m.button

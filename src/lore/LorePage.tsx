@@ -4,14 +4,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type MouseEventHandler,
-  type ReactNode,
 } from "react";
 import { ChevronRight } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { Drawer } from "../ui/Drawer";
 import { SystemReadout, type SystemUpdate } from "../ui/SystemReadout";
-import { TerminalTabs } from "../ui/TerminalTabs";
 import { TypewriterText, useTypewriterCount } from "../ui/TypewriterText";
 import {
   loreFiles,
@@ -181,13 +178,9 @@ function FileRecord({ file }: { file: LoreFile }) {
 export function LorePage({
   compact,
   focusOnEntry,
-  onNavigate,
-  brand,
 }: {
   compact: boolean;
   focusOnEntry: boolean;
-  onNavigate: MouseEventHandler<HTMLAnchorElement>;
-  brand: ReactNode;
 }) {
   const main = useRef<HTMLElement>(null);
   const directory = useRef<HTMLElement>(null);
@@ -294,11 +287,6 @@ export function LorePage({
       ref={main}
       tabIndex={-1}
     >
-      <header className='archive-masthead'>
-        {brand}
-        <TerminalTabs current='lore' onNavigate={onNavigate} />
-      </header>
-
       <div className='lore-heading'>
         <p className='archive-department'>RTS / Internal research</p>
         <h1>Internal Files</h1>
