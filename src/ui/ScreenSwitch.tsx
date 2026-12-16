@@ -4,7 +4,7 @@ export function screenSwitchDuration(compact: boolean) {
   return compact ? 1.5 : .72
 }
 
-export function ScreenSwitch({ active, duration, cover = false }: { active: boolean; duration: number; cover?: boolean }) {
+export function ScreenSwitch({ active, duration }: { active: boolean; duration: number }) {
   const splashLogo = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function ScreenSwitch({ active, duration, cover = false }: { active: bool
   }, [])
 
   return (
-    <div className="screen-switch" data-switching={active || undefined} data-cover={cover || undefined} aria-hidden="true">
+    <div className="screen-switch" data-switching={active || undefined} aria-hidden="true">
       <div className="portal-splash" style={{ animationDuration: `${duration}s` }}>
         <canvas ref={splashLogo} width="72" height="72" />
       </div>

@@ -1,3 +1,4 @@
+import { terminalTeeArtwork } from './garments'
 import type { Category, Product } from './types'
 
 function product(
@@ -28,10 +29,7 @@ function product(
 const sizes = ['S', 'M', 'L', 'XL', '2XL']
 
 export const demoProducts = [
-  product('terminal-tee', 'Terminal Tee', 'Apparel', '32', 'Heavyweight black cotton with a phosphor-green circuit print. A relaxed everyday fit for late sessions and early trains.', sizes, {
-    url: '/images/terminal-tee-artwork.png',
-    alt: 'Decipher the Pattern, a red and white Rat Tech Systems neuro-analytic diagram',
-  }),
+  product('terminal-tee', 'Terminal Tee', 'Apparel', '32', 'Heavyweight black cotton with the Decipher the Pattern graphic. A relaxed everyday fit for late sessions and early trains.', sizes, terminalTeeArtwork),
   product('critical-glitch', 'Critical Glitch Dice', 'Tabletop', '28', 'Seven translucent smoke-resin dice with teal numerals. Includes a D4, D6, D8, D10, percentile die, D12 and D20.'),
   product('ghost-protocol', 'Ghost Protocol Hoodie', 'Apparel', '68', 'A heavyweight black pullover with brushed fleece, a roomy hood and amber-and-teal sleeve graphics.', sizes),
   product('grid-runner', 'Grid Runner Playmat', 'Tabletop', '38', 'A low-profile neoprene playmat with a teal hex grid, stitched edges and a rubber backing.'),

@@ -32,3 +32,15 @@ The storefront reads catalog pages from Shopify’s Storefront API, with up to 1
 The header, favicon, and transition use `public/images/rat-tech-systems-logo.svg`. The transition renders it at low resolution for a pixelated effect. Sample products use static skeleton placeholders. Products from a connected Shopify catalog display their featured images when available.
 
 For **View raw file**, create an image-only file reference product metafield named `custom.raw_artwork` with Storefront API read access, then attach the artwork image to each relevant product.
+
+## 3D garment previews
+
+The Terminal Tee is the first interactive mockup. Select the tee to load its 3D preview. Drag horizontally to turn it or focus the preview and use Left/Right or A/D. The mobile preview accepts horizontal touch gestures and leaves vertical scrolling available. Availability, sizing, price, and purchase stay in the existing product record.
+
+Three.js loads on demand in the existing React/Vite product view. The preview falls back to the product image or supplied artwork if WebGL 2, the model, or a print fails to load. Idle motion pauses when the canvas is offscreen and is disabled with Reduce Motion. The viewer releases the renderer, meshes, materials, and textures when the product view closes.
+
+`src/commerce/garments.ts` maps either sample or Shopify product handles to garment configurations. To add a tee, reuse `/models/standard-tee.glb`, specify a fabric color, and attach PNG print files by zone. A garment can specify a static fallback and matte roughness. Each zone takes an optional normalized center `x`/`y` (origin at the upper left) a width fraction, and the physical UV panel aspect ratio to preserve artwork proportions. Use transparent artwork at roughly 1024 pixels or less per side. Same-origin assets are simplest, and external print hosts must allow CORS. `knockOutBlack` is for the existing flattened print file and also removes intentional dark ink.
+
+For another silhouette, add a commercially cleared, UV-mapped GLB in `public/models`. Use material names `front`, `back`, `leftSleeve`, and `rightSleeve` on printable mesh regions and `trim` on ribbing. Give each printable zone its own 0–1 UVs and upright artwork orientation. Asset setup does not require Blender. `python3 scripts/make-tee.py` regenerates the prototype tee from parametric geometry using only Python's standard library. That mesh approximates folds and seams and is suitable for layout and interaction QA. A production silhouette with approved fit, stitching, drape, and print placement needs a garment-specific model or scan. The first pass assumes a front print on the Terminal Tee.
+
+The Terminal Tee uses a web-optimized copy of the purchased Men T-Shirt GLB. Its outer front panel is UV-mapped for the Terminal Tee graphic, and the viewer supplies the storefront's charcoal fabric material.

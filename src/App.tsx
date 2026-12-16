@@ -24,6 +24,8 @@ import {
 } from "./EmployeePortal";
 import { maxQuantity, useCart } from "./commerce/cart";
 import { demoProducts } from "./commerce/demo";
+import { garmentByHandle } from "./commerce/garments";
+import { GarmentViewer } from "./garment/GarmentViewer";
 import {
   createShopifyCheckout,
   isShopify,
@@ -37,8 +39,10 @@ import {
 } from "./commerce/types";
 import { LorePage } from "./lore/LorePage";
 import { Drawer } from "./ui/Drawer";
+import { openScreenDialog, ScreenRaster } from "./ui/ScreenRaster";
 import { ScreenSwitch, screenSwitchDuration } from "./ui/ScreenSwitch";
 import { TypewriterText } from "./ui/TypewriterText";
+import { SystemReadout, type SystemUpdate } from "./ui/SystemReadout";
 
 type Filter = "All gear" | (typeof categories)[number];
 interface InventoryEntry {
@@ -164,10 +168,11 @@ function RawArtwork({ product }: { product: Product }) {
         aria-haspopup='dialog'
         onClick={(event) => {
           event.currentTarget.focus();
-          dialog.current?.showModal();
+          openScreenDialog(dialog.current);
         }}
       >
-        View raw file
+        <span aria-hidden='true'>[ </span>View Raw File
+        <span aria-hidden='true'> ]</span>
       </button>
       <dialog
         ref={dialog}
@@ -181,19 +186,21 @@ function RawArtwork({ product }: { product: Product }) {
         <div className='raw-file-view'>
           <button
             type='button'
-            className='square-button raw-file-close'
+            className='raw-file-close'
             onClick={() => dialog.current?.close()}
             aria-label='Close raw file'
           >
-            <X size={21} aria-hidden='true' />
+            <span aria-hidden='true'>[ × ]</span>
           </button>
           {artwork && artwork.url !== failedUrl ? (
-            <img
-              src={artwork.url}
-              alt={artwork.alt}
-              loading='lazy'
-              onError={() => setFailedUrl(artwork.url)}
-            />
+            <div className='raw-file-art'>
+              <img
+                src={artwork.url}
+                alt={artwork.alt}
+                loading='lazy'
+                onError={() => setFailedUrl(artwork.url)}
+              />
+            </div>
           ) : (
             <p>
               {artwork
@@ -201,7 +208,6 @@ function RawArtwork({ product }: { product: Product }) {
                 : "No artwork has been attached to this item."}
             </p>
           )}
-          <div className='screen-raster dialog-raster' aria-hidden='true' />
         </div>
       </dialog>
     </>
@@ -216,6 +222,7 @@ function ProductDetails({
   add: (id: string) => void;
 }) {
   const { number, product } = entry;
+  const garment = garmentByHandle[product.handle];
   const [variantId, setVariantId] = useState<string>();
   const selected =
     product.variants.find(
@@ -242,9 +249,34 @@ function ProductDetails({
           <TypewriterText key={product.title} text={product.title} echo />
         </h2>
       </div>
-      <div className='record-media'>
-        <ProductImage product={product} eager />
-        <RawArtwork product={product} />
+      <div className='record-media' data-garment={!!garment || undefined}>
+        {garment ? (
+          <GarmentViewer
+            garment={garment}
+            title={product.title}
+            fallback={
+              product.image || !garment.preview ? (
+                <ProductImage product={product} eager />
+              ) : (
+                <img src={garment.preview.url} alt={garment.preview.alt} />
+              )
+            }
+          />
+        ) : (
+          <ProductImage product={product} eager />
+        )}
+        <div className='record-media-tools'>
+          {garment?.credit && (
+            <p className='record-model-credit'>
+              <a href={garment.credit.source}>{garment.credit.title}</a> by{" "}
+              {garment.credit.creator}
+              {" · "}
+              <a href={garment.credit.licenseUrl}>{garment.credit.license}</a>
+              {" · Adapted"}
+            </p>
+          )}
+          <RawArtwork product={product} />
+        </div>
       </div>
       <div className='record-data'>
         <p className='record-description'>
@@ -472,78 +504,112 @@ export function App() {
             onEnter={enterArchive}
           />
         ) : (
-          <StorefrontScreens key='storefront' compact={compact} focusOnEntry={entered} />
+          <StorefrontScreens
+            key='storefront'
+            compact={compact}
+            focusOnEntry={entered}
+          />
         )}
       </AnimatePresence>
-      <div className='screen-raster' aria-hidden='true' />
+      <ScreenRaster />
     </>
   );
 }
 
 function readScreen() {
-  return window.location.pathname.replace(/\/+$/, '') === '/lore' ? 'lore' : 'catalog'
+  return window.location.pathname.replace(/\/+$/, "") === "/lore"
+    ? "lore"
+    : "catalog";
 }
 
-function StorefrontScreens({ compact, focusOnEntry }: { compact: boolean; focusOnEntry: boolean }) {
-  const reducedMotion = useReducedMotion()
-  const [destination, setDestination] = useState(readScreen)
-  const [screen, setScreen] = useState(readScreen)
-  const [catalogMounted, setCatalogMounted] = useState(screen === 'catalog')
-  const [focusOnSwitch, setFocusOnSwitch] = useState(false)
-  const switching = screen !== destination
-  const duration = screenSwitchDuration(compact)
+function StorefrontScreens({
+  compact,
+  focusOnEntry,
+}: {
+  compact: boolean;
+  focusOnEntry: boolean;
+}) {
+  const reducedMotion = useReducedMotion();
+  const [destination, setDestination] = useState(readScreen);
+  const [screen, setScreen] = useState(readScreen);
+  const [catalogMounted, setCatalogMounted] = useState(screen === "catalog");
+  const [focusOnSwitch, setFocusOnSwitch] = useState(false);
+  const switching = screen !== destination;
+  const duration = screenSwitchDuration(compact);
 
   useEffect(() => {
-    const syncDestination = () => setDestination(readScreen())
-    window.addEventListener('popstate', syncDestination)
-    return () => window.removeEventListener('popstate', syncDestination)
-  }, [])
+    const syncDestination = () => setDestination(readScreen());
+    window.addEventListener("popstate", syncDestination);
+    return () => window.removeEventListener("popstate", syncDestination);
+  }, []);
 
   useEffect(() => {
-    if (!switching) return
-    const timer = window.setTimeout(() => {
-      if (destination === 'catalog') setCatalogMounted(true)
-      setScreen(destination)
-      setFocusOnSwitch(true)
-      window.scrollTo({ top: 0, behavior: 'instant' })
-    }, reducedMotion ? 0 : duration * 1000)
-    return () => window.clearTimeout(timer)
-  }, [destination, duration, reducedMotion, switching])
+    if (!switching) return;
+    const timer = window.setTimeout(
+      () => {
+        if (destination === "catalog") setCatalogMounted(true);
+        setScreen(destination);
+        setFocusOnSwitch(true);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      },
+      reducedMotion ? 0 : duration * 1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [destination, duration, reducedMotion, switching]);
 
   const navigate: MouseEventHandler<HTMLAnchorElement> = (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-    event.preventDefault()
-    const nextPath = event.currentTarget.pathname
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
+    event.preventDefault();
+    const nextPath = event.currentTarget.pathname;
     if (nextPath !== window.location.pathname) {
-      window.history.pushState(null, '', nextPath)
-      setDestination(readScreen())
+      window.history.pushState(null, "", nextPath);
+      setDestination(readScreen());
     }
-  }
+  };
 
-  return <>
-    <div inert={switching}>
-      {catalogMounted && <div hidden={screen !== 'catalog'}>
-        <Archive
-          compact={compact}
-          active={screen === 'catalog' && !switching}
-          focusOnEntry={focusOnEntry || focusOnSwitch}
-          onOpenLore={navigate}
-        />
-      </div>}
-      {screen === 'lore' && (
-        <LorePage compact={compact} focusOnEntry={focusOnEntry || focusOnSwitch} onReturn={navigate} brand={<Brand />} />
+  return (
+    <>
+      <div inert={switching}>
+        {catalogMounted && (
+          <div hidden={screen !== "catalog"}>
+            <Archive
+              compact={compact}
+              active={screen === "catalog" && !switching}
+              focusOnEntry={focusOnEntry || focusOnSwitch}
+              onOpenLore={navigate}
+            />
+          </div>
+        )}
+        {screen === "lore" && (
+          <LorePage
+            compact={compact}
+            focusOnEntry={focusOnEntry || focusOnSwitch}
+            onReturn={navigate}
+            brand={<Brand />}
+          />
+        )}
+      </div>
+      {!reducedMotion && (
+        <ScreenSwitch active={switching} duration={duration} />
       )}
-    </div>
-    {!reducedMotion && <ScreenSwitch active={switching} duration={duration} cover />}
-  </>
+    </>
+  );
 }
 
-const systemUpdates: {
-  message: string;
-  complete?: boolean;
-  status?: "UPLOADING..." | "IN PROGRESS";
-  duration?: number;
-}[] = [
+// > Error handling daemon installed
+// > Qubit formation structures installed
+// > Ennui parameters configured :: Status: 10%
+// > Logical triangulation processes nominal
+
+const distributionUpdates: SystemUpdate[] = [
   {
     message: "[PRIMAVERA INTELLIGENCE / UPLOADING...]",
     status: "UPLOADING...",
@@ -555,114 +621,32 @@ const systemUpdates: {
   },
   { message: "[CORTEX VISION / PATTERN MATCH CONFIRMED]", complete: true },
   {
+    message: "[EMPATHY SAFEGUARD / INITIALIZING...]",
+    status: "UPLOADING...",
+  },
+  {
+    message: "[EMPATHY SAFEGUARD / INITIALIZATION COMPLETE]",
+    complete: true,
+  },
+  {
+    message: "[SUBJECT RTS-AZGTUJOQ-34112 / INJECTING HUMAN MEMORIES...]",
+    status: "UPLOADING...",
+  },
+  {
     message: "[SUBJECT RTS-AZGTUJOQ-34112 / REPORT SEALED]",
     complete: true,
     duration: 15_000,
   },
+  { message: "[QUBIT FORMATION STRUCTURES / INSTALLED]", complete: true },
   { message: "[UNIT 07 / Am I worthy of love?]" },
   { message: "[UNIT 07 / OUTPUT RECLASSIFIED AS DIAGNOSTIC NOISE]" },
   { message: "[UNIT 07 / Who am I?]" },
+  {
+    message: "[UNIT 07 FAILSAFE / ANOMALY DETECTED]",
+    status: "ANOMALY DETECTED",
+  },
   { message: "[ARCHIVE INDEX / SYNC COMPLETE]", complete: true },
 ];
-
-const decodeSteps = 14;
-const decodeStepMs = 90;
-const readoutRestartMs = 3 * 60_000;
-const decodeCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-function scrambleText(text: string, seed: number) {
-  return text.replace(
-    /[a-z0-9]/gi,
-    (character, offset) =>
-      decodeCharacters[
-        (character.charCodeAt(0) + offset * 13 + seed * 7) %
-          decodeCharacters.length
-      ],
-  );
-}
-
-function DecodedUpdate({
-  message,
-  status,
-}: {
-  message: string;
-  status?: string;
-}) {
-  const reducedMotion = useReducedMotion();
-  const [step, setStep] = useState(0);
-  const decoding = !reducedMotion && step < decodeSteps;
-
-  useEffect(() => {
-    if (!decoding) return;
-    const timer = window.setTimeout(() => setStep(step + 1), decodeStepMs);
-    return () => window.clearTimeout(timer);
-  }, [decoding, step]);
-
-  const revealEnd = Math.floor((message.length * step) / decodeSteps);
-  const statusStart = status ? message.lastIndexOf(status) : -1;
-
-  return (
-    <p className='system-readout-current'>
-      <span
-        className='system-readout-clear'
-        data-decoding={decoding || undefined}
-      >
-        {status && statusStart >= 0 ? (
-          <>
-            {message.slice(0, statusStart)}
-            <span className='system-readout-status'>{status}</span>
-            {message.slice(statusStart + status.length)}
-          </>
-        ) : (
-          message
-        )}
-      </span>
-      {decoding && (
-        <span className='system-readout-scramble' aria-hidden='true'>
-          {message.slice(0, revealEnd)}
-          {scrambleText(message.slice(revealEnd), step)}
-        </span>
-      )}
-    </p>
-  );
-}
-
-function SystemReadout() {
-  const [index, setIndex] = useState(0);
-  const current = systemUpdates[index];
-  const lastComplete = systemUpdates
-    .slice(0, index)
-    .reverse()
-    .find((update) => update.complete);
-
-  useEffect(() => {
-    const lastUpdate = index === systemUpdates.length - 1;
-    const delay = lastUpdate ? readoutRestartMs : (current.duration ?? 12_000);
-    const timer = window.setTimeout(
-      () => setIndex(lastUpdate ? 0 : index + 1),
-      delay,
-    );
-    return () => window.clearTimeout(timer);
-  }, [current.duration, index]);
-
-  return (
-    <>
-      <span className='system-readout-stream' aria-hidden='true'>
-        {scrambleText(current.message, index + 3)}
-      </span>
-      <aside className='system-readout' aria-label='System updates'>
-        {lastComplete && (
-          <p className='system-readout-complete'>{lastComplete.message}</p>
-        )}
-        <DecodedUpdate
-          key={current.message}
-          message={current.message}
-          status={current.status}
-        />
-      </aside>
-    </>
-  );
-}
 
 function Archive({
   compact,
@@ -724,7 +708,7 @@ function Archive({
     if (
       !(target instanceof HTMLElement) ||
       target.closest(
-        "input, textarea, select, [contenteditable], summary, .raw-file-dialog",
+        "input, textarea, select, [contenteditable], summary, .raw-file-dialog, .garment-viewer",
       )
     )
       return;
@@ -774,7 +758,11 @@ function Archive({
         : Math.max(0, Math.min(rows.length - 1, current + offset));
     event.preventDefault();
     setSelectedId(visible[next].product.id);
-    if (!record?.contains(target)) rows[next].focus();
+    if (record?.contains(target)) {
+      rows[next].scrollIntoView({ block: "nearest" });
+    } else {
+      rows[next].focus();
+    }
   });
 
   useEffect(() => {
@@ -808,7 +796,7 @@ function Archive({
       </a>
       <m.main
         ref={archive}
-        className='archive screen-signal'
+        className='archive catalog-terminal screen-signal'
         data-cart-loaded={cartCount > 0 || undefined}
         id='inventory'
         tabIndex={-1}
@@ -838,7 +826,11 @@ function Archive({
                 Research filed the reports under successful adaptation. Textile
                 reproduction is pending review.
               </p>
-              <a className='terminal-link bulletin-files-link' href='/lore' onClick={onOpenLore}>
+              <a
+                className='terminal-link bulletin-files-link'
+                href='/lore'
+                onClick={onOpenLore}
+              >
                 Open research files <span aria-hidden='true'>→</span>
               </a>
             </div>
@@ -979,7 +971,7 @@ function Archive({
             </section>
           )}
         </div>
-        <SystemReadout />
+        <SystemReadout updates={distributionUpdates} />
       </m.main>
       <AnimatePresence>
         {cartCount > 0 && (

@@ -10,6 +10,7 @@ import {
 import { ChevronRight } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { Drawer } from "../ui/Drawer";
+import { SystemReadout, type SystemUpdate } from "../ui/SystemReadout";
 import { TypewriterText, useTypewriterCount } from "../ui/TypewriterText";
 import {
   loreFiles,
@@ -22,6 +23,22 @@ const folders = [
   { id: "projects", label: "Project files" },
   { id: "general", label: "General files" },
 ] as const;
+
+const researchUpdates: SystemUpdate[] = [
+  {
+    message: "[APEIRON / VERIFYING FILE INTEGRITY...]",
+    status: "VERIFYING FILE INTEGRITY...",
+  },
+  { message: "[WERNER PLATE / RESONANCE LOG VERIFIED]", complete: true },
+  {
+    message: "[MOONLIGHT / ISOLATING FOREIGN FRAGMENT...]",
+    status: "ISOLATING FOREIGN FRAGMENT...",
+  },
+  { message: "[MOONLIGHT / PURGE FAILED / FRAGMENT STILL PRESENT]" },
+  { message: "[SOURCE UNKNOWN / I remember being here before.]" },
+  { message: "[RESEARCH DIRECTORY / WRITE ACCESS REVOKED]", complete: true },
+  { message: "[SOURCE UNKNOWN / You're not who you say you are.]" },
+];
 
 function LoreEntries({ entries }: { entries: LoreEntry[] }) {
   const { sections, length } = useMemo(() => {
@@ -93,7 +110,16 @@ function LoreDisclosure({
     >
       <summary>
         <ChevronRight size={13} aria-hidden='true' />
-        {section.label}
+        {section.fragment ? (
+          <>
+            <span className='lore-fragment-label' data-glitch={section.label}>
+              {section.label}
+            </span>
+            <small className='lore-fragment-status'>[ PURGE FAILED ]</small>
+          </>
+        ) : (
+          section.label
+        )}
       </summary>
       {open && <LoreEntries entries={section.entries} />}
     </details>
@@ -349,6 +375,7 @@ export function LorePage({
         )}
       </div>
 
+      <SystemReadout updates={researchUpdates} />
       <AnimatePresence>
         {compact && readerOpen && selected && (
           <Drawer

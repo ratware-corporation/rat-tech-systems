@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useIsPresent, useReducedMotion, type Variants } from "motion/react";
 import * as m from "motion/react-m";
 import { X } from "lucide-react";
+import { openScreenDialog } from "./ScreenRaster";
 
 const slideVariants: Variants = {
   parked: {
@@ -46,7 +47,7 @@ export function Drawer({
 
   useEffect(() => {
     const element = dialog.current;
-    element?.showModal();
+    openScreenDialog(element);
     return () => element?.close();
   }, []);
 
@@ -84,7 +85,6 @@ export function Drawer({
           </button>
         </header>
         {children}
-        <div className='screen-raster dialog-raster' aria-hidden='true' />
       </div>
     </m.dialog>
   );
